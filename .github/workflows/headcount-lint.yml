@@ -1,0 +1,26 @@
+name: Headcount lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    # security-events: write lets the SARIF upload reach code scanning.
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ayushagarwalhere/headcount/action@v1
+        with:
+          lint: only
+          lint-sarif: headcount-lint.sarif
+      # always(): upload the findings even when lint fails the job.
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: headcount-lint.sarif
+          category: headcount-lint
