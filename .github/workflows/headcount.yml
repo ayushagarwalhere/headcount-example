@@ -1,0 +1,38 @@
+name: Headcount
+
+on:
+  pull_request:
+    # Path filter: run only when code that can touch flags or events changes.
+    paths:
+      - 'public/**'
+      - 'server.mjs'
+      - 'tests/e2e/**'
+      - '.headcount/**'
+      - 'package*.json'
+
+jobs:
+  experiment-still-counted:
+    runs-on: ubuntu-latest
+    # pull-requests: write lets Headcount post one-click fix suggestions on the changed line.
+    permissions:
+      contents: read
+      pull-requests: write
+    # On a GitHub-hosted ubuntu-latest runner the whole job took about 2 min 50 s on a cold
+    # cache (boot to verdict 25.8 s). 15 minutes leaves room for a slow first image build.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: ayushagarwalhere/headcount/action@v1
+        with:
+          experiment: .headcount/experiment.json
+          test-command: npx playwright test tests/e2e/checkout.spec.mjs
+          # Assumed users a week who reach the flag and match its audience (a sample figure): sizes a red check in users.
+          weekly-traffic: 84000
